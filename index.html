@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Website Specification System｜人力資源中介公司網站生成問卷</title>
+<meta name="description" content="填寫 21 條問題，AI 自動生成完整網站策略規格，包含 Design System、CTA Strategy、SEO Structure、v0/Lovable Prompt 等 12 項輸出。">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg2: #f6f8fa;
+    --bg3: #f0f2f5;
+    --text: #1a1a1a;
+    --text2: #5a6472;
+    --text3: #9ba3ae;
+    --border: rgba(0,0,0,0.10);
+    --border2: rgba(0,0,0,0.20);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --info-bg: #E6F1FB;
+    --info-border: #378ADD;
+    --info-text: #185FA5;
+    --success-bg: #E1F5EE;
+    --success-text: #0F6E56;
+    --success-border: #1D9E75;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --bg2: #161b22;
+      --bg3: #1c2128;
+      --text: #e6edf3;
+      --text2: #8b949e;
+      --text3: #484f58;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.18);
+      --info-bg: #0d2137;
+      --info-border: #378ADD;
+      --info-text: #85B7EB;
+      --success-bg: #0d2418;
+      --success-text: #5DCAA5;
+      --success-border: #1D9E75;
+    }
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans HK', sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 1.5rem 1rem 3rem;
+    line-height: 1.5;
+  }
+  #app {
+    max-width: 620px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+    overflow: hidden;
+  }
+  .inner { padding: 1.75rem 1.5rem; }
+  .opt-btn {
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    text-align: left;
+    width: 100%;
+    transition: border-color .15s, background .15s;
+    margin-bottom: 5px;
+  }
+  .opt-btn:hover { border-color: var(--border2); background: var(--bg2); }
+  .opt-btn.sel { border-color: var(--info-border); background: var(--info-bg); }
+  .opt-btn.sel .opt-key { background: var(--info-border); color: #fff; border-color: var(--info-border); }
+  .opt-btn.sel .opt-txt { color: var(--info-text); }
+  .opt-key {
+    min-width: 24px; height: 24px;
+    border-radius: 6px; border: 0.5px solid var(--border);
+    background: var(--bg2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500; color: var(--text2);
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .opt-txt { font-size: 13px; color: var(--text2); line-height: 1.5; padding-top: 3px; }
+  .btn {
+    padding: 9px 20px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border: 0.5px solid var(--border2);
+    background: transparent; color: var(--text2);
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s;
+  }
+  .btn:hover { background: var(--bg2); }
+  .btn.primary {
+    background: #378ADD; color: #fff; border-color: #378ADD;
+  }
+  .btn.primary:hover { background: #2a6cb5; }
+  .btn.primary:disabled {
+    background: var(--bg2); color: var(--text3);
+    border-color: var(--border); cursor: not-allowed;
+  }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .prompt-box {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    font-size: 11px; font-family: 'SF Mono', Menlo, Consolas, monospace;
+    line-height: 1.85; color: var(--text2);
+    max-height: 380px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .tag {
+    display: inline-flex; align-items: center;
+    font-size: 10px; font-weight: 500;
+    padding: 2px 8px; border-radius: 4px;
+  }
+  .progress-bar {
+    height: 3px; border-radius: 4px;
+    background: var(--border); overflow: hidden; flex: 1;
+  }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .3s; }
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+  @media (max-width: 480px) {
+    body { padding: 0; }
+    #app { border-radius: 0; border: none; min-height: 100vh; }
+    .inner { padding: 1.25rem 1rem; }
+  }
+</style>
+</head>
+<body>
+<div id="app"><div class="inner"></div></div>
+
+<script>
+const SEC_COLORS=['#378ADD','#7F77DD','#D85A30','#1D9E75','#BA7517'];
+const SECS=[
+  {title:'業務核心定位', sub:'Q1–Q5', icon:'ti-building'},
+  {title:'客戶心理與決策', sub:'Q6–Q9', icon:'ti-users'},
+  {title:'品牌風格方向', sub:'Q10–Q13', icon:'ti-palette'},
+  {title:'轉化策略設計', sub:'Q14–Q17', icon:'ti-target-arrow'},
+  {title:'SEO 與技術需求', sub:'Q18–Q21', icon:'ti-search'},
+];
+const QS=[
+  {id:'Q1',si:0,q:'你最想吸引哪類主力客戶？',hint:'影響：品牌定位、Hero Copy 語氣、信任模型類型',t:'s',
+   opts:[{k:'A',v:'中小企業主（快速缺人，急需即時安排）'},{k:'B',v:'大型企業 / 地產 / 酒店 / 機構（長期合作）'},{k:'C',v:'工程 / 建築承辦商（Project-based，按需配置）'},{k:'D',v:'餐飲 / 零售 / 物業管理（高流動性，持續需求）'}]},
+  {id:'Q2',si:0,q:'你公司最核心的競爭優勢是什麼？',hint:'影響：Hero Headline、USP 模塊設計、Value Proposition',t:'s',
+   opts:[{k:'A',v:'反應速度極快（今日 Call，今日有人到位）'},{k:'B',v:'人手數量多、工種齊全（一站式人力解決）'},{k:'C',v:'有完善保障機制（試工期、換人保證、勞工保險）'},{k:'D',v:'服務專業，提供 HR 顧問配套'},{k:'E',v:'收費透明，無隱藏費用，即問即報價'}]},
+  {id:'Q3',si:0,q:'你主要提供哪類人力資源？（可多選）',hint:'影響：Sitemap 工種頁面數量、SEO 關鍵字覆蓋範圍',t:'m',
+   opts:[{k:'A',v:'地盤工人（散工、技術工、板模工）'},{k:'B',v:'倉務 / 物流 / 搬運人員'},{k:'C',v:'清潔 / 物業管理 / 保安人員'},{k:'D',v:'餐飲服務員 / 廚房幫工 / 外賣員'},{k:'E',v:'活動人員 / 促銷員 / 臨時派發'},{k:'F',v:'辦公室 / 行政 / 文員'}]},
+  {id:'Q4',si:0,q:'公司規模與人才庫資源？',hint:'影響：信任信號配置、Stats 數字策略、品牌權威感',t:'s',
+   opts:[{k:'A',v:'新公司（< 2年），人才庫建立中'},{k:'B',v:'3–5年，穩定人才庫（100–500名工人）'},{k:'C',v:'5–10年，大型人才庫（500–2,000名工人）'},{k:'D',v:'10年以上老牌公司（2,000名工人以上）'}]},
+  {id:'Q5',si:0,q:'網站的最主要目的是什麼？',hint:'影響：整體架構模式、Sitemap 深度、CTA 主次（最高優先級）',t:'s',
+   opts:[{k:'A',v:'直接促成 WhatsApp 查詢（轉化速度第一）'},{k:'B',v:'建立公司品牌形象，長期增加信任感'},{k:'C',v:'吸引 Google 搜尋流量（長期 SEO 佈局）'},{k:'D',v:'同時吸引求職者和僱主（雙向平台）'}]},
+  {id:'Q6',si:1,q:'你的客戶通常在什麼情境下聯絡你？',hint:'影響：緊急感文案強度、CTA 措辭、Hero Urgency Level',t:'s',
+   opts:[{k:'A',v:'緊急缺人，當日 / 翌日必須解決'},{k:'B',v:'有計劃地安排人手，有 1–2 週準備期'},{k:'C',v:'長期合約安排，月對月穩定補充'},{k:'D',v:'以上情況皆有'}]},
+  {id:'Q7',si:1,q:'客戶決定聯絡你之前，最擔心什麼？',hint:'影響：Objection Handling 文案、FAQ 設計、信任模塊次序',t:'s',
+   opts:[{k:'A',v:'人手不夠，未必能及時填補缺口'},{k:'B',v:'工人質素參差，不穩定'},{k:'C',v:'費用不透明，擔心被濫收'},{k:'D',v:'出問題後沒有保障，換人麻煩'},{k:'E',v:'溝通困難，反應慢，找不到人'}]},
+  {id:'Q8',si:1,q:'你的客戶主要通過什麼渠道找到你？（可多選）',hint:'影響：SEO 策略深度、Landing Page 設計類型',t:'m',
+   opts:[{k:'A',v:'Google 自然搜尋（SEO）'},{k:'B',v:'Google Ads（付費廣告）'},{k:'C',v:'WhatsApp 轉介 / 口耳相傳'},{k:'D',v:'Facebook / Instagram 廣告'},{k:'E',v:'行業目錄 / 招聘平台'}]},
+  {id:'Q9',si:1,q:'你估計訪客主要用什麼設備瀏覽？',hint:'影響：Mobile-First 優先級、Sticky 按鈕策略',t:'s',
+   opts:[{k:'A',v:'幾乎全用手機（90%+）'},{k:'B',v:'大部分用手機（約 70%）'},{k:'C',v:'手機電腦各半（50 / 50）'},{k:'D',v:'主要用電腦（辦公室決策者）'}]},
+  {id:'Q10',si:2,q:'你想要的網站整體視覺感覺？',hint:'影響：色彩系統、字體方向、UI 組件風格、Design System 生成',t:'s',
+   opts:[{k:'A',v:'專業企業感（深藍 / 深灰，沉穩有權威）'},{k:'B',v:'活力可信賴（正藍 / 白，清晰直接）'},{k:'C',v:'親切接地氣（橙 / 黃色系，動感）'},{k:'D',v:'高端精緻（深色 + 金色，Premium 感）'},{k:'E',v:'科技現代（深色 + 漸變藍，AI 科技感）'}]},
+  {id:'Q11',si:2,q:'你希望網站排版風格偏向哪種？',hint:'影響：Layout Template、Hero 設計模式、Section 排版',t:'s',
+   opts:[{k:'A',v:'大圖 / 大字 / 視覺衝擊（直接有力）'},{k:'B',v:'資訊清晰、模塊分明（結構化、易掃讀）'},{k:'C',v:'真實工人照片為主（親切、接地氣）'},{k:'D',v:'數據圖表 + 信息圖（數字說服力）'},{k:'E',v:'極簡風格（少即是多，強排版）'}]},
+  {id:'Q12',si:2,q:'網站圖片 / 視覺素材方向？',hint:'影響：圖片策略、Hero 視覺建議、圖庫方向',t:'s',
+   opts:[{k:'A',v:'真實工人工作現場照（最接地氣）'},{k:'B',v:'商務人士 / 辦公室場景（專業感）'},{k:'C',v:'現代向量插圖 / 圖示（設計感）'},{k:'D',v:'沒有照片，需要 AI 建議佔位圖策略'}]},
+  {id:'Q13',si:2,q:'你現有的品牌資產狀況？',hint:'影響：Design System 生成深度、色彩方案、字體建議',t:'s',
+   opts:[{k:'A',v:'有完整品牌識別（Logo + 品牌色 + 字體規範）'},{k:'B',v:'有 Logo，但無明確品牌色或字體'},{k:'C',v:'完全沒有，需要 AI 建議整套設計'},{k:'D',v:'有但想全面更新品牌形象'}]},
+  {id:'Q14',si:3,q:'你最希望訪客完成什麼動作？（第一優先）',hint:'影響：CTA 類型 / 顏色 / 文字、Conversion Flow',t:'s',
+   opts:[{k:'A',v:'點擊 WhatsApp 直接查詢'},{k:'B',v:'填寫需求表格，留下聯絡資料'},{k:'C',v:'直接致電公司'},{k:'D',v:'申請免費 HR 諮詢 / 預約見面'}]},
+  {id:'Q15',si:3,q:'你有哪些可以展示的信任數據？',hint:'影響：Trust Bar 設計、Stats Section、Hero Subtext',t:'s',
+   opts:[{k:'A',v:'有完整數據（年資 + 工人數 + 服務企業數 + 成功率）'},{k:'B',v:'有部分數據（只有其中 1–2 項）'},{k:'C',v:'沒有確實數據，需要 AI 設計佔位框架'},{k:'D',v:'不打算展示數字'}]},
+  {id:'Q16',si:3,q:'你有客戶評價或成功案例嗎？',hint:'影響：Testimonial Section、Case Study 頁面架構',t:'s',
+   opts:[{k:'A',v:'有真實客戶評價（文字 + 可標示公司 / 職位）'},{k:'B',v:'有評價，但需要匿名展示'},{k:'C',v:'有服務案例，但無文字評價'},{k:'D',v:'沒有，需要設計標準評價佔位框架'}]},
+  {id:'Q17',si:3,q:'你希望 CTA 按鈕如何部署？（可多選）',hint:'影響：CTA 架構、Sticky Button、Header 設計、轉化密度',t:'m',
+   opts:[{k:'A',v:'首屏（Hero Section）有主要 CTA'},{k:'B',v:'每個主要 Section 末尾都有次要 CTA'},{k:'C',v:'手機版底部浮動 WhatsApp 按鈕（Sticky）'},{k:'D',v:'Header 導航欄也放 CTA 按鈕'},{k:'E',v:'頁面底部 Footer 也放 CTA'}]},
+  {id:'Q18',si:4,q:'你想針對哪類 Google 搜尋關鍵字？（可多選）',hint:'影響：SEO 架構、Title Tag、H1–H2 配置、URL 結構',t:'m',
+   opts:[{k:'A',v:'行業詞：「人力資源公司香港」「勞工中介」'},{k:'B',v:'工種詞：「地盤工人」「倉務員」「散工介紹所」'},{k:'C',v:'緊急詞：「急聘人手」「即日人手香港」'},{k:'D',v:'地區詞：「九龍 / 新界人力資源公司」'},{k:'E',v:'暫時不考慮 SEO，專注廣告流量'}]},
+  {id:'Q19',si:4,q:'你需要同時吸引求職者（工人自行登記）嗎？',hint:'影響：Sitemap 複雜度、導航設計、雙向 CTA 佈局',t:'s',
+   opts:[{k:'A',v:'不需要，網站純粹面向僱主'},{k:'B',v:'需要，僱主和求職者同等重要'},{k:'C',v:'需要，但求職者為次要（僱主優先）'},{k:'D',v:'未決定，先看 AI 建議方案'}]},
+  {id:'Q20',si:4,q:'你需要哪些網站功能？（可多選）',hint:'影響：Sitemap 頁面數量、開發複雜度、推薦平台',t:'m',
+   opts:[{k:'A',v:'WhatsApp 即時聯絡按鈕'},{k:'B',v:'人力需求提交表格（僱主填寫）'},{k:'C',v:'工種 / 人手分類目錄頁'},{k:'D',v:'客戶成功案例 / 故事頁'},{k:'E',v:'部落格 / 行業資訊（SEO 用）'},{k:'F',v:'求職者登記表'},{k:'G',v:'多語言（繁中 / 英文）'}]},
+  {id:'Q21',si:4,q:'你的上線時間線和開發取向？',hint:'影響：頁面數量、功能範圍、推薦開發平台',t:'s',
+   opts:[{k:'A',v:'盡快上線 MVP（1–2 週，功能精簡）'},{k:'B',v:'完整版本，有約 1 個月時間打磨'},{k:'C',v:'全面企業網站，時間充裕（3 個月+）'},{k:'D',v:'不確定，請 AI 根據需求建議'}]},
+];
+
+let answers={}, step='welcome';
+
+function getSecQs(si){return QS.filter(q=>q.si===si);}
+function secComplete(si){
+  return getSecQs(si).every(q=>{
+    const a=answers[q.id];
+    return a!==undefined&&(Array.isArray(a)?a.length>0:true);
+  });
+}
+function totalAnswered(){
+  return QS.filter(q=>{const a=answers[q.id];return a&&(Array.isArray(a)?a.length>0:true);}).length;
+}
+function fmtAnswer(qid){
+  const q=QS.find(x=>x.id===qid);
+  const a=answers[qid];
+  if(!a||(Array.isArray(a)&&a.length===0)) return '（未填寫）';
+  if(Array.isArray(a)){
+    return a.map(k=>{const o=q.opts.find(x=>x.k===k);return k+(o?'｜'+o.v:'');}).join(' + ');
+  }
+  const o=q.opts.find(x=>x.k===a);
+  return a+(o?'｜'+o.v:'');
+}
+function genPrompt(){
+  return `# AI Website Specification Generator
+# 人力資源中介公司網站生成 Prompt
+# ══════════════════════════════════
+
+你是一名頂級 Website Solution Architect 兼 UI/UX Strategist 兼 CRO Specialist。
+根據以下客戶問卷答案，生成完整的 12 項網站規格文件。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+【問卷答案】
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Q1  目標客戶：       ${fmtAnswer('Q1')}
+Q2  核心優勢：       ${fmtAnswer('Q2')}
+Q3  主要工種：       ${fmtAnswer('Q3')}
+Q4  公司規模：       ${fmtAnswer('Q4')}
+Q5  網站目的：       ${fmtAnswer('Q5')}
+Q6  決策情境：       ${fmtAnswer('Q6')}
+Q7  客戶顧慮：       ${fmtAnswer('Q7')}
+Q8  流量來源：       ${fmtAnswer('Q8')}
+Q9  主要設備：       ${fmtAnswer('Q9')}
+Q10 視覺風格：       ${fmtAnswer('Q10')}
+Q11 排版風格：       ${fmtAnswer('Q11')}
+Q12 圖片方向：       ${fmtAnswer('Q12')}
+Q13 品牌資產：       ${fmtAnswer('Q13')}
+Q14 主要 CTA：      ${fmtAnswer('Q14')}
+Q15 信任數據：       ${fmtAnswer('Q15')}
+Q16 客戶評價：       ${fmtAnswer('Q16')}
+Q17 CTA 部署：      ${fmtAnswer('Q17')}
+Q18 SEO 關鍵字：    ${fmtAnswer('Q18')}
+Q19 求職者功能：     ${fmtAnswer('Q19')}
+Q20 功能需求：       ${fmtAnswer('Q20')}
+Q21 時間線：        ${fmtAnswer('Q21')}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+【請輸出以下 12 項網站規格文件】
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+OUTPUT 1：WEBSITE STRATEGY（定位 / 漏斗策略 / 差異化）
+OUTPUT 2：BRAND POSITIONING（品牌人格 / 承諾語 / 信任模型）
+OUTPUT 3：SITEMAP（頁面清單 + URL Slug + 優先級）
+OUTPUT 4：WIREFRAME DESCRIPTION（首頁每個 Section 文字描述）
+OUTPUT 5：UI DIRECTION（視覺方向 / 色碼 / 字體 / 圖片建議）
+OUTPUT 6：DESIGN SYSTEM（色彩 Tokens / 按鈕 / 排版層級）
+OUTPUT 7：LANDING PAGE COPY（Hero H1/H2 / USP / Stats / FAQ）
+OUTPUT 8：CTA STRATEGY（主次 CTA / Sticky / 頻率 / A/B Test）
+OUTPUT 9：MOBILE UX STRATEGY（首屏 / Sticky / Touch / 導航）
+OUTPUT 10：SEO STRUCTURE（Title / Meta / H1-H3 / Schema / URL）
+OUTPUT 11：REACT / TAILWIND PROMPT（完整開發指令）
+OUTPUT 12：LOVABLE / V0 / BOLT PROMPT（三個平台各一個）
+
+規則：若答案有衝突，以 Q5（網站目的）為最高優先級。
+輸出語言：繁體中文（技術術語保持英文 / Hex 格式）`;
+}
+
+function setAnswer(qid, val){
+  const q=QS.find(x=>x.id===qid);
+  if(q.t==='m'){
+    let a=Array.isArray(answers[qid])?[...answers[qid]]:[];
+    const idx=a.indexOf(val);
+    if(idx>=0) a.splice(idx,1); else a.push(val);
+    answers[qid]=a;
+  } else {
+    answers[qid]=val;
+  }
+  render();
+}
+
+function render(){
+  const inner=document.querySelector('#app .inner')||document.getElementById('app');
+  const app=document.getElementById('app');
+
+  if(step==='welcome'){
+    app.innerHTML=`<div class="inner" style="text-align:center;padding:2.5rem 1.5rem 2rem;">
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;border:0.5px solid var(--border);background:var(--bg2);margin-bottom:1.25rem;">
+        <i class="ti ti-building-skyscraper" style="font-size:26px;color:var(--text2);"></i>
+      </div>
+      <h1 style="font-size:20px;font-weight:500;color:var(--text);margin-bottom:6px;">AI Website Specification System</h1>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:4px;">人力資源中介公司 · 網站生成問卷</p>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:2rem;">21 條問題 · 5 個部分 · 約 5 分鐘</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:400px;margin:0 auto 2rem;text-align:left;">
+        ${[['ti-brand-whatsapp','WhatsApp 轉化策略','#378ADD'],['ti-palette','Design System 生成','#7F77DD'],['ti-code','v0 / Lovable Prompt','#1D9E75']].map(([ic,lb,col])=>`
+        <div style="padding:10px 12px;background:var(--bg2);border-radius:var(--radius);border:0.5px solid var(--border);">
+          <i class="ti ${ic}" style="font-size:18px;color:${col};display:block;margin-bottom:6px;"></i>
+          <span style="font-size:11px;color:var(--text2);line-height:1.4;">${lb}</span>
+        </div>`).join('')}
+      </div>
+      <button class="btn primary" onclick="step='sec-0';render();" style="padding:11px 36px;font-size:14px;">
+        開始填寫 <i class="ti ti-arrow-right"></i>
+      </button>
+      <p style="font-size:11px;color:var(--text3);margin-top:12px;">填完即生成 AI Website Prompt，直接貼入 Claude 使用</p>
+    </div>`;
+    return;
+  }
+
+  if(step==='results'){
+    const prompt=genPrompt();
+    const done=totalAnswered();
+    app.innerHTML=`<div class="inner">
+      <div style="text-align:center;padding:1rem 0 1.5rem;">
+        <div style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;border:0.5px solid var(--success-border);background:var(--success-bg);margin-bottom:12px;">
+          <i class="ti ti-check" style="font-size:24px;color:var(--success-text);"></i>
+        </div>
+        <h2 style="font-size:17px;font-weight:500;margin-bottom:4px;">問卷完成！</h2>
+        <p style="font-size:12px;color:var(--text2);">${done} / 21 題已回答 · AI Prompt 已生成</p>
+      </div>
+      <div style="background:var(--bg2);border-radius:var(--radius-lg);border:0.5px solid var(--border);padding:14px;margin-bottom:14px;max-height:200px;overflow-y:auto;">
+        <p style="font-size:11px;font-weight:500;color:var(--text2);margin-bottom:10px;"><i class="ti ti-list-check" style="vertical-align:-2px;margin-right:6px;"></i>答案摘要</p>
+        ${QS.map(q=>{
+          const a=answers[q.id];
+          const ok=a&&(Array.isArray(a)?a.length>0:true);
+          return `<div style="display:flex;gap:8px;padding:5px 0;border-bottom:0.5px solid var(--border);align-items:flex-start;">
+            <span style="font-size:10px;font-weight:500;color:${ok?SEC_COLORS[q.si]:'var(--text3)'};min-width:28px;padding-top:1px;">${q.id}</span>
+            <span style="font-size:11px;color:${ok?'var(--text)':'var(--text3)'};flex:1;line-height:1.5;">${ok?fmtAnswer(q.id):'未填寫'}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="border:0.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:14px;">
+        <div style="background:var(--bg2);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:0.5px solid var(--border);">
+          <span style="font-size:12px;font-weight:500;color:var(--text2);"><i class="ti ti-terminal-2" style="vertical-align:-2px;margin-right:6px;"></i>AI Generator Prompt（已填入答案）</span>
+          <button class="btn" id="cpybtn" style="font-size:11px;padding:5px 12px;" onclick="
+            navigator.clipboard.writeText(document.getElementById('pbox').textContent).then(()=>{
+              const b=document.getElementById('cpybtn');
+              b.innerHTML='<i class=\\'ti ti-check\\'></i> 已複製';
+              b.style.color='var(--success-text)';
+              b.style.borderColor='var(--success-border)';
+              setTimeout(()=>{b.innerHTML='<i class=\\'ti ti-copy\\'></i> 複製 Prompt';b.style.color='';b.style.borderColor='';},2500);
+            });">
+            <i class="ti ti-copy"></i> 複製 Prompt
+          </button>
+        </div>
+        <div class="prompt-box" id="pbox">${prompt}</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn ghost" onclick="step='sec-4';render();"><i class="ti ti-arrow-left"></i> 返回修改</button>
+        <button class="btn primary" onclick="answers={};step='welcome';render();">重新填寫</button>
+      </div>
+    </div>`;
+    return;
+  }
+
+  const si=parseInt(step.split('-')[1]);
+  const secQs=getSecQs(si);
+  const canNext=secComplete(si);
+  const col=SEC_COLORS[si];
+  const answeredCount=secQs.filter(q=>{const a=answers[q.id];return a&&(Array.isArray(a)?a.length>0:true);}).length;
+
+  app.innerHTML=`<div class="inner">
+    <div style="margin-bottom:1.25rem;">
+      <div style="display:flex;gap:4px;margin-bottom:10px;align-items:center;">
+        ${SECS.map((s,i)=>`<div style="height:3px;flex:1;border-radius:4px;background:${i<si?col:i===si?col:'var(--border)'};">
+          ${i===si?`<div class="progress-fill" style="width:${Math.round(answeredCount/secQs.length*100)}%;background:${col};"></div>`:''}
+        </div>`).join('')}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <span style="font-size:10px;color:${col};font-weight:500;letter-spacing:0.5px;">SECTION ${si+1} / 5</span>
+          <h2 style="font-size:16px;font-weight:500;margin-top:2px;color:var(--text);">${SECS[si].title}</h2>
+        </div>
+        <span style="font-size:11px;color:var(--text3);">${answeredCount} / ${secQs.length} 完成</span>
+      </div>
+    </div>
+
+    ${secQs.map(q=>`
+    <div style="margin-bottom:1.25rem;">
+      <div style="margin-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span style="font-size:10px;font-weight:500;padding:1px 7px;border-radius:4px;background:${col}18;color:${col};">${q.id}</span>
+          ${q.t==='m'?`<span style="font-size:10px;color:var(--text3);background:var(--bg2);padding:1px 7px;border-radius:4px;border:0.5px solid var(--border);">可多選</span>`:''}
+        </div>
+        <p style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px;line-height:1.4;">${q.q}</p>
+        <p style="font-size:11px;color:var(--text3);margin:0;line-height:1.4;">${q.hint}</p>
+      </div>
+      ${q.opts.map(o=>{
+        const a=answers[q.id];
+        const sel=q.t==='m'?(Array.isArray(a)&&a.includes(o.k)):(a===o.k);
+        return `<button class="opt-btn${sel?' sel':''}" onclick="setAnswer('${q.id}','${o.k}')">
+          <span class="opt-key">${o.k}</span>
+          <span class="opt-txt">${o.v}</span>
+        </button>`;
+      }).join('')}
+    </div>`).join('')}
+
+    <hr class="divider">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <button class="btn ghost" onclick="step=${si===0?`'welcome'`:`'sec-${si-1}'`};render();">
+        <i class="ti ti-arrow-left"></i> 返回
+      </button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        ${!canNext?`<span style="font-size:11px;color:var(--text3);">請完成所有問題</span>`:''}
+        <button class="btn primary" ${canNext?'':' disabled'} onclick="step=${si===4?`'results'`:`'sec-${si+1}'`};render();">
+          ${si===4?'完成並生成 Prompt':'下一部分'} <i class="ti ti-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+render();
+</script>
+</body>
+</html>
